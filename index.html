@@ -4,90 +4,645 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IDAK Monitoring & CRUD Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --text: #1e293b;
+      --text-strong: #0f172a;
+      --text-muted: #64748b;
+      --text-subtle: #94a3b8;
+      --border: #e2e8f0;
+      --border-input: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #3b82f6;
+      --emerald: #047857;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --radius: 0.75rem;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Header */
+    header {
+      background-color: var(--text-strong);
+      color: #ffffff;
+      box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.1);
+    }
+
+    .header-inner {
+      max-width: 80rem;
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .header-subtitle {
+      margin: 0.125rem 0 0;
+      font-size: 0.75rem;
+      color: var(--text-subtle);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .badge-status {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.625rem;
+      border-radius: 9999px;
+      font-weight: 500;
+    }
+
+    .badge-ok {
+      background-color: rgba(6, 78, 59, 0.6);
+      color: #6ee7b7;
+      border: 1px solid #047857;
+    }
+
+    .badge-err {
+      background-color: rgba(136, 19, 55, 0.6);
+      color: #fda4af;
+      border: 1px solid #be123c;
+    }
+
+    /* Buttons & Inputs */
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--text);
+      border-color: var(--border-input);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--surface-muted);
+    }
+
+    .btn-sm {
+      padding: 0.375rem 0.75rem;
+      font-size: 0.75rem;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .link-primary {
+      color: var(--primary);
+    }
+
+    .link-danger {
+      color: var(--rose);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--border-input);
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      color: var(--text);
+      background-color: var(--surface);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 80rem;
+      margin: 0 auto;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Alert */
+    .alert {
+      padding: 1rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .alert-success {
+      background-color: #ecfdf5;
+      color: #065f46;
+      border-color: #a7f3d0;
+    }
+
+    .alert-error {
+      background-color: #fff1f2;
+      color: #9f1239;
+      border-color: #fecdd3;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background-color: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .kpi-card {
+      padding: 1.25rem;
+    }
+
+    .kpi-label {
+      margin: 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      margin: 0.5rem 0 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-strong);
+    }
+
+    .kpi-value-emerald {
+      color: var(--emerald);
+    }
+
+    .kpi-value-amber {
+      color: var(--amber);
+    }
+
+    .kpi-value-blue {
+      color: var(--primary);
+    }
+
+    .kpi-sub {
+      margin: 0.25rem 0 0;
+      font-size: 0.75rem;
+      color: var(--text-subtle);
+    }
+
+    /* Charts */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 1024px) {
+      .charts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .chart-card {
+      padding: 1.25rem;
+    }
+
+    .chart-title {
+      margin: 0 0 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .chart-box {
+      height: 16rem;
+      position: relative;
+    }
+
+    /* Filters */
+    .filter-card {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .filter-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .filter-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      .filter-search {
+        grid-column: span 2;
+      }
+    }
+
+    /* Table */
+    .table-card {
+      overflow: hidden;
+    }
+
+    .table-toolbar {
+      padding: 0.875rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .table-summary {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .page-size-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .page-size-select {
+      border: 1px solid var(--border-input);
+      border-radius: 0.25rem;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+      background-color: var(--surface);
+      color: var(--text);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+    }
+
+    thead {
+      background-color: var(--surface-muted);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    th {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th.text-right, td.text-right {
+      text-align: right;
+    }
+
+    th.text-center, td.text-center {
+      text-align: center;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    tbody tr:hover {
+      background-color: var(--surface-muted);
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    .nowrap {
+      white-space: nowrap;
+    }
+
+    .mono-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.6875rem;
+      font-weight: 500;
+      color: var(--text-strong);
+      white-space: nowrap;
+    }
+
+    .company-name {
+      font-weight: 500;
+      color: var(--text-strong);
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.6875rem;
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    .empty-cell, .error-cell {
+      padding: 2rem 1rem;
+      text-align: center;
+    }
+
+    .empty-cell {
+      color: var(--text-subtle);
+    }
+
+    .error-cell {
+      color: #dc2626;
+    }
+
+    .pagination-bar {
+      padding: 0.875rem 1.25rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+    }
+
+    .pagination-btns {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(15, 23, 42, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-panel {
+      background-color: var(--surface);
+      border-radius: 1rem;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15);
+      max-width: 48rem;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-strong);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-subtle);
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: var(--text);
+    }
+
+    .modal-form {
+      padding: 1.5rem;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 1rem;
+      font-size: 0.875rem;
+    }
+
+    @media (min-width: 640px) {
+      .modal-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .span-2 {
+        grid-column: span 2;
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid #f1f5f9;
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+<body>
   <!-- Top Navigation -->
-  <header class="bg-slate-900 text-white shadow">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+  <header>
+    <div class="header-inner">
       <div>
-        <h1 class="text-xl font-bold tracking-tight">IDAK & IPAK Dashboard</h1>
-        <p class="text-xs text-slate-400">Rekapitulasi Bulanan — CRUD, Filtering & Analytics</p>
+        <h1 class="header-title">IDAK & IPAK Dashboard</h1>
+        <p class="header-subtitle">Rekapitulasi Bulanan — CRUD, Filtering & Analytics</p>
       </div>
-      <div class="flex items-center gap-3">
-        <span id="connStatus" class="text-xs px-2.5 py-1 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700">
-          Connected
-        </span>
-        <button onclick="openCreateModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition cursor-pointer">
-          + New Record
-        </button>
+      <div class="header-actions">
+        <span id="connStatus" class="badge-status badge-ok">Connected</span>
+        <button onclick="openCreateModal()" class="btn btn-primary">+ New Record</button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main>
     <!-- Alert Banner -->
-    <div id="alertBox" class="hidden p-4 rounded-lg text-sm font-medium border"></div>
+    <div id="alertBox" class="alert hidden"></div>
 
     <!-- KPI Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Records</p>
-        <p id="kpiTotal" class="mt-2 text-2xl font-bold text-slate-900">—</p>
-        <p class="mt-1 text-xs text-slate-400">All active/historical entries</p>
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <p class="kpi-label">Total Records</p>
+        <p id="kpiTotal" class="kpi-value">—</p>
+        <p class="kpi-sub">All active/historical entries</p>
       </div>
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Nominal (PNBP)</p>
-        <p id="kpiNominal" class="mt-2 text-2xl font-bold text-emerald-700">—</p>
-        <p class="mt-1 text-xs text-slate-400">Sum of Nominal column</p>
+      <div class="card kpi-card">
+        <p class="kpi-label">Total Nominal (PNBP)</p>
+        <p id="kpiNominal" class="kpi-value kpi-value-emerald">—</p>
+        <p class="kpi-sub">Sum of Nominal column</p>
       </div>
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Expiring in 6 Months</p>
-        <p id="kpiExpiring" class="mt-2 text-2xl font-bold text-amber-600">—</p>
-        <p class="mt-1 text-xs text-slate-400">Based on Tgl Exp</p>
+      <div class="card kpi-card">
+        <p class="kpi-label">Expiring in 6 Months</p>
+        <p id="kpiExpiring" class="kpi-value kpi-value-amber">—</p>
+        <p class="kpi-sub">Based on Tgl Exp</p>
       </div>
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Filtered Matches</p>
-        <p id="kpiFiltered" class="mt-2 text-2xl font-bold text-blue-600">—</p>
-        <p class="mt-1 text-xs text-slate-400">Current table view</p>
+      <div class="card kpi-card">
+        <p class="kpi-label">Filtered Matches</p>
+        <p id="kpiFiltered" class="kpi-value kpi-value-blue">—</p>
+        <p class="kpi-sub">Current table view</p>
       </div>
     </section>
 
     <!-- Charts Section -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="text-sm font-semibold text-slate-700 mb-3">Top 10 Provinces (Provinsi)</h2>
-        <div class="h-64">
+    <section class="charts-grid">
+      <div class="card chart-card">
+        <h2 class="chart-title">Top 10 Provinces (Provinsi)</h2>
+        <div class="chart-box">
           <canvas id="provinsiChart"></canvas>
         </div>
       </div>
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="text-sm font-semibold text-slate-700 mb-3">Capital Status (Status Permodalan)</h2>
-        <div class="h-64 flex items-center justify-center">
+      <div class="card chart-card">
+        <h2 class="chart-title">Capital Status (Status Permodalan)</h2>
+        <div class="chart-box">
           <canvas id="modalChart"></canvas>
         </div>
       </div>
     </section>
 
     <!-- Filters & Search -->
-    <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold text-slate-800">Search & Filter Records</h2>
-        <button onclick="resetFilters()" class="text-xs text-blue-600 hover:underline font-medium cursor-pointer">
-          Reset Filters
-        </button>
+    <section class="card filter-card">
+      <div class="filter-header">
+        <h2 class="chart-title" style="margin:0;">Search & Filter Records</h2>
+        <button onclick="resetFilters()" class="link-btn link-primary">Reset Filters</button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <input id="filterSearch" type="text" placeholder="Search Company, No. Permohonan, NIB..."
-          class="lg:col-span-2 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        <select id="filterProvinsi" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <div class="filter-grid">
+        <input id="filterSearch" type="text" placeholder="Search Company, No. Permohonan, NIB..." class="input filter-search" />
+        <select id="filterProvinsi" class="select">
           <option value="">All Provinces</option>
         </select>
-        <select id="filterJenis" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <select id="filterJenis" class="select">
           <option value="">All Request Types</option>
         </select>
-        <select id="filterModal" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <select id="filterModal" class="select">
           <option value="">All Capital Status</option>
           <option value="PMA">PMA</option>
           <option value="PMDN">PMDN</option>
@@ -97,12 +652,12 @@
     </section>
 
     <!-- Data Table -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-        <span id="tableSummary" class="text-xs text-slate-500">Loading records...</span>
-        <div class="flex items-center gap-2">
-          <label class="text-xs text-slate-500">Rows/page:</label>
-          <select id="pageSize" onchange="loadRecords(1)" class="border border-slate-300 rounded px-2 py-1 text-xs bg-white">
+    <section class="card table-card">
+      <div class="table-toolbar">
+        <span id="tableSummary" class="table-summary">Loading records...</span>
+        <div class="page-size-wrap">
+          <label for="pageSize">Rows/page:</label>
+          <select id="pageSize" onchange="loadRecords(1)" class="page-size-select">
             <option value="25">25</option>
             <option value="50" selected>50</option>
             <option value="100">100</option>
@@ -110,95 +665,91 @@
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 text-xs">
-          <thead class="bg-slate-50 text-slate-600 uppercase font-semibold">
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <th class="px-4 py-3 text-left">No</th>
-              <th class="px-4 py-3 text-left">Nomor Permohonan</th>
-              <th class="px-4 py-3 text-left">Nama Perusahaan</th>
-              <th class="px-4 py-3 text-left">Provinsi</th>
-              <th class="px-4 py-3 text-left">Jenis Permohonan</th>
-              <th class="px-4 py-3 text-left">Status Permohonan</th>
-              <th class="px-4 py-3 text-left">Tgl Terbit</th>
-              <th class="px-4 py-3 text-left">Tgl Exp</th>
-              <th class="px-4 py-3 text-right">Nominal</th>
-              <th class="px-4 py-3 text-center">Actions</th>
+              <th>No</th>
+              <th>Nomor Permohonan</th>
+              <th>Nama Perusahaan</th>
+              <th>Provinsi</th>
+              <th>Jenis Permohonan</th>
+              <th>Status Permohonan</th>
+              <th>Tgl Terbit</th>
+              <th>Tgl Exp</th>
+              <th class="text-right">Nominal</th>
+              <th class="text-center">Actions</th>
             </tr>
           </thead>
-          <tbody id="tableBody" class="divide-y divide-slate-100 text-slate-700">
-            <tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Loading data...</td></tr>
+          <tbody id="tableBody">
+            <tr><td colspan="10" class="empty-cell">Loading data...</td></tr>
           </tbody>
         </table>
       </div>
 
       <!-- Pagination -->
-      <div class="px-5 py-3.5 border-t border-slate-200 flex items-center justify-between text-xs">
-        <span id="pageInfo" class="text-slate-500">Page 1</span>
-        <div class="flex gap-2">
-          <button id="prevBtn" onclick="changePage(-1)" class="px-3 py-1.5 rounded border border-slate-300 hover:bg-slate-50 disabled:opacity-40 cursor-pointer">
-            Previous
-          </button>
-          <button id="nextBtn" onclick="changePage(1)" class="px-3 py-1.5 rounded border border-slate-300 hover:bg-slate-50 disabled:opacity-40 cursor-pointer">
-            Next
-          </button>
+      <div class="pagination-bar">
+        <span id="pageInfo" class="table-summary">Page 1</span>
+        <div class="pagination-btns">
+          <button id="prevBtn" onclick="changePage(-1)" class="btn btn-secondary btn-sm">Previous</button>
+          <button id="nextBtn" onclick="changePage(1)" class="btn btn-secondary btn-sm">Next</button>
         </div>
       </div>
     </section>
   </main>
 
   <!-- Create / Edit Modal -->
-  <div id="crudModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-        <h3 id="modalTitle" class="text-base font-bold text-slate-900">Create Record</h3>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
+  <div id="crudModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="modalTitle" class="modal-title">Create Record</h3>
+        <button onclick="closeModal()" class="modal-close" aria-label="Close">×</button>
       </div>
 
-      <form id="crudForm" onsubmit="submitForm(event)" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+      <form id="crudForm" onsubmit="submitForm(event)" class="modal-form">
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Nomor Permohonan *</label>
-          <input name="Nomor Permohonan" id="fieldId" required class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Nomor Permohonan *</label>
+          <input name="Nomor Permohonan" id="fieldId" required class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Nama Perusahaan *</label>
-          <input name="Nama Perusahaan" required class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Nama Perusahaan *</label>
+          <input name="Nama Perusahaan" required class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">NIB</label>
-          <input name="NIB" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">NIB</label>
+          <input name="NIB" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">NPWP</label>
-          <input name="NPWP" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">NPWP</label>
+          <input name="NPWP" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Provinsi</label>
-          <input name="Provinsi" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Provinsi</label>
+          <input name="Provinsi" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Kab./Kota</label>
-          <input name="Kab./Kota" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Kab./Kota</label>
+          <input name="Kab./Kota" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Direktur</label>
-          <input name="Direktur" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Direktur</label>
+          <input name="Direktur" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">PJT</label>
-          <input name="PJT" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">PJT</label>
+          <input name="PJT" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Permohonan</label>
-          <input name="Jenis Permohonan" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Jenis Permohonan</label>
+          <input name="Jenis Permohonan" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Status Permohonan</label>
-          <input name="Status Permohonan" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Status Permohonan</label>
+          <input name="Status Permohonan" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Status Permodalan</label>
-          <select name="Status Permodalan" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+          <label class="field-label">Status Permodalan</label>
+          <select name="Status Permodalan" class="select">
             <option value="">—</option>
             <option value="PMA">PMA</option>
             <option value="PMDN">PMDN</option>
@@ -206,41 +757,37 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Nominal</label>
-          <input name="Nominal" type="number" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Nominal</label>
+          <input name="Nominal" type="number" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Tgl Terbit</label>
-          <input name="Tgl Terbit" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Tgl Terbit</label>
+          <input name="Tgl Terbit" type="date" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Tgl Exp</label>
-          <input name="Tgl Exp" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Tgl Exp</label>
+          <input name="Tgl Exp" type="date" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Email Kantor</label>
-          <input name="Email Kantor" type="email" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Email Kantor</label>
+          <input name="Email Kantor" type="email" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Telp Kantor</label>
-          <input name="Telp Kantor" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="field-label">Telp Kantor</label>
+          <input name="Telp Kantor" class="input" />
         </div>
-        <div class="sm:col-span-2">
-          <label class="block text-xs font-medium text-slate-600 mb-1">Alamat Perusahaan</label>
-          <textarea name="Alamat Perusahaan" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-2"></textarea>
+        <div class="span-2">
+          <label class="field-label">Alamat Perusahaan</label>
+          <textarea name="Alamat Perusahaan" rows="2" class="textarea"></textarea>
         </div>
-        <div class="sm:col-span-2">
-          <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Produk</label>
-          <textarea name="Jenis Produk" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-2"></textarea>
+        <div class="span-2">
+          <label class="field-label">Jenis Produk</label>
+          <textarea name="Jenis Produk" rows="2" class="textarea"></textarea>
         </div>
 
-        <div class="sm:col-span-2 flex justify-end gap-3 pt-3 border-t border-slate-100">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer">
-            Cancel
-          </button>
-          <button id="saveBtn" type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium cursor-pointer">
-            Save Record
-          </button>
+        <div class="span-2 modal-footer">
+          <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+          <button id="saveBtn" type="submit" class="btn btn-primary">Save Record</button>
         </div>
       </form>
     </div>
@@ -266,11 +813,7 @@
 
     function showAlert(msg, type = "success") {
       const box = document.getElementById("alertBox");
-      box.className = `p-4 rounded-lg text-sm font-medium border ${
-        type === "success"
-          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-          : "bg-rose-50 text-rose-800 border-rose-200"
-      }`;
+      box.className = `alert ${type === "success" ? "alert-success" : "alert-error"}`;
       box.textContent = msg;
       box.classList.remove("hidden");
       setTimeout(() => box.classList.add("hidden"), 4500);
@@ -290,8 +833,9 @@
         renderCharts(breakdown);
         populateFilterDropdowns(breakdown);
       } catch (err) {
-        document.getElementById("connStatus").textContent = "Error";
-        document.getElementById("connStatus").className = "text-xs px-2.5 py-1 rounded-full bg-rose-900/60 text-rose-300 border border-rose-700";
+        const statusEl = document.getElementById("connStatus");
+        statusEl.textContent = "Error";
+        statusEl.className = "badge-status badge-err";
         showAlert("Failed to load dashboard: " + err.message, "error");
       }
     }
@@ -376,7 +920,6 @@
         if (json.status !== "success") throw new Error(json.message || "Read failed");
 
         let rows = json.data || [];
-        // Client-side dropdown filtering on loaded slice
         if (provinsi) rows = rows.filter(r => String(r["Provinsi"] || "") === provinsi);
         if (jenis) rows = rows.filter(r => String(r["Jenis Permohonan"] || "") === jenis);
         if (modal) rows = rows.filter(r => String(r["Status Permodalan"] || "") === modal);
@@ -392,37 +935,33 @@
         renderTable(rows);
       } catch (err) {
         document.getElementById("tableBody").innerHTML =
-          `<tr><td colspan="10" class="px-4 py-6 text-center text-rose-600">Error: ${escapeHtml(err.message)}</td></tr>`;
+          `<tr><td colspan="10" class="error-cell">Error: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
     function renderTable(rows) {
       const tbody = document.getElementById("tableBody");
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">No matching records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-cell">No matching records found.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = rows.map(r => {
         const id = r["Nomor Permohonan"] || "";
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 whitespace-nowrap">${escapeHtml(r["No"])}</td>
-            <td class="px-4 py-3 font-mono text-[11px] font-medium text-slate-900 whitespace-nowrap">${escapeHtml(id)}</td>
-            <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(r["Nama Perusahaan"])}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${escapeHtml(r["Provinsi"])}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${escapeHtml(r["Jenis Permohonan"])}</td>
-            <td class="px-4 py-3">
-              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] bg-blue-50 text-blue-700 border border-blue-200">
-                ${escapeHtml(r["Status Permohonan"])}
-              </span>
-            </td>
-            <td class="px-4 py-3 whitespace-nowrap">${escapeHtml(formatDate(r["Tgl Terbit"]))}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${escapeHtml(formatDate(r["Tgl Exp"]))}</td>
-            <td class="px-4 py-3 text-right whitespace-nowrap font-medium">${escapeHtml(formatIDR(r["Nominal"]))}</td>
-            <td class="px-4 py-3 text-center whitespace-nowrap space-x-2">
-              <button onclick='openEditModal(${JSON.stringify(id)})' class="text-blue-600 hover:underline font-medium cursor-pointer">Edit</button>
-              <button onclick='deleteRecord(${JSON.stringify(id)})' class="text-rose-600 hover:underline font-medium cursor-pointer">Delete</button>
+          <tr>
+            <td class="nowrap">${escapeHtml(r["No"])}</td>
+            <td class="mono-id">${escapeHtml(id)}</td>
+            <td class="company-name">${escapeHtml(r["Nama Perusahaan"])}</td>
+            <td class="nowrap">${escapeHtml(r["Provinsi"])}</td>
+            <td class="nowrap">${escapeHtml(r["Jenis Permohonan"])}</td>
+            <td><span class="status-pill">${escapeHtml(r["Status Permohonan"])}</span></td>
+            <td class="nowrap">${escapeHtml(formatDate(r["Tgl Terbit"]))}</td>
+            <td class="nowrap">${escapeHtml(formatDate(r["Tgl Exp"]))}</td>
+            <td class="text-right nowrap" style="font-weight:500;">${escapeHtml(formatIDR(r["Nominal"]))}</td>
+            <td class="text-center nowrap">
+              <button onclick='openEditModal(${JSON.stringify(id)})' class="link-btn link-primary" style="margin-right:0.5rem;">Edit</button>
+              <button onclick='deleteRecord(${JSON.stringify(id)})' class="link-btn link-danger">Delete</button>
             </td>
           </tr>
         `;
@@ -500,7 +1039,6 @@
         : { action: "create", data: payloadData };
 
       try {
-        // text/plain avoids CORS preflight issues on Google Apps Script Web Apps
         const res = await fetch(API_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -541,13 +1079,12 @@
     function escapeHtml(str) {
       if (str === null || str === undefined) return "";
       return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
     }
 
-    // Event listeners for live filtering
     let searchTimer;
     document.getElementById("filterSearch").addEventListener("input", () => {
       clearTimeout(searchTimer);
@@ -557,7 +1094,6 @@
     document.getElementById("filterJenis").addEventListener("change", () => loadRecords(1));
     document.getElementById("filterModal").addEventListener("change", () => loadRecords(1));
 
-    // Initial load
     loadDashboard();
     loadRecords(1);
   </script>
